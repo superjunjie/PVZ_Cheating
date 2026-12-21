@@ -5,5 +5,5 @@
 int Readmeo(HANDLE hgame,DWORD Adress,DWORD AdressFirst,DWORD AdressSecond,DWORD AdressThird);
 int Readmeo(HANDLE hgame, DWORD Adress, DWORD AdressFirst, DWORD AdressSecond);
 bool writeMemo(HANDLE handle,DWORD Adress,DWORD AdressFirst,DWORD AdressSecond,int value);
-HANDLE getGameHandle(LPCSTR className,LPCWSTR windowName);
+HANDLE getGameHandle(LPCSTR className,LPCWSTR windowName,DWORD* errorCode = nullptr);
 #endif // UTILS_H

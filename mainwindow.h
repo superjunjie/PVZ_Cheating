@@ -19,6 +19,7 @@ public:
 private:
     Ui::MainWindow *ui;
     HANDLE gameHandle;
+    bool cooldownActive = false;
 
     // 修改器
     SunlightModifier* sunlightModifier;
@@ -26,6 +27,8 @@ private:
     CooldownModifier* cooldownModifier;
     PauseModifier* pauseModifier;
     PlantModifier* plantModifier;
+    ColumnPlantModifier* columnPlantModifier;
+    LevelModifier* levelModifier;
     GameHandleManager* gameHandleManager;
 
     // 控件事件
@@ -35,6 +38,9 @@ private:
     void onNoCdClicked();
     void modPause();
     void modifyPlantDecrLife();
+    void modColumnPlant();
+    void onPassLevelClicked();
+    void setCooldownActive(bool active);
     void showMessage(const QString& message);
 
     // 初始化事件
@@ -50,6 +56,8 @@ signals:
     friend class CooldownModifier;
     friend class PauseModifier;
     friend class PlantModifier;
+    friend class ColumnPlantModifier;
+    friend class LevelModifier;
     friend class GameHandleManager;
 };
 

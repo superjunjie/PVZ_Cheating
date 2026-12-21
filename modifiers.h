@@ -76,6 +76,25 @@ private:
     BYTE* nopArray = nullptr;
 };
 
+// 排山倒海修改器：一次种下一列植物
+class ColumnPlantModifier : public Modifier
+{
+public:
+    using Modifier::Modifier;
+    ~ColumnPlantModifier();
+    bool setEnabled(bool enable);
+private:
+    bool enabled = false;
+};
+
+// 一键通关修改器
+class LevelModifier : public Modifier
+{
+public:
+    using Modifier::Modifier;
+    void passLevel();
+};
+
 // 游戏上下文管理
 class GameHandleManager : public Modifier
 {

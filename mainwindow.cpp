@@ -15,6 +15,8 @@ MainWindow::MainWindow(QWidget *parent)
     cooldownModifier = new CooldownModifier(this);
     pauseModifier = new PauseModifier(this);
     plantModifier = new PlantModifier(this);
+    columnPlantModifier = new ColumnPlantModifier(this);
+    levelModifier = new LevelModifier(this);
     gameHandleManager = new GameHandleManager(this);
 
     // 绑定按钮点击事件
@@ -25,6 +27,10 @@ MainWindow::MainWindow(QWidget *parent)
     connect(ui->handle_find_btn, &QPushButton::clicked, this, &MainWindow::initGameHandle);
     connect(ui->mod_pause_checkbox, &QCheckBox::clicked, this, &MainWindow::modPause);
     connect(ui->mod_plant_decr_life_checkbox, &QCheckBox::clicked, this, &MainWindow::modifyPlantDecrLife);
+    connect(ui->mod_column_plant_checkbox, &QCheckBox::clicked, this, &MainWindow::modColumnPlant);
+    connect(ui->pass_level_btn, &QPushButton::clicked, this, &MainWindow::onPassLevelClicked);
+
+    setCooldownActive(false);
 
     // 绑定信号
     connect(this, &MainWindow::showMessageSignal, this, &MainWindow::showMessage, Qt::QueuedConnection);
@@ -36,6 +42,9 @@ MainWindow::~MainWindow()
     delete coinModifier;
     delete cooldownModifier;
     delete pauseModifier;
+    delete plantModifier;
+    delete columnPlantModifier;
+    delete levelModifier;
     delete gameHandleManager;
     delete ui;
 }
@@ -59,12 +68,29 @@ void MainWindow::onModCoinClicked()
 void MainWindow::onCdClicked()
 {
     cooldownModifier->disable();
+    setCooldownActive(false);
 }
 
 // 开启无冷却
 void MainWindow::onNoCdClicked()
 {
     cooldownModifier->enable();
+    setCooldownActive(true);
+}
+
+// 无冷却开启时更新按钮文字和高亮状态
+void MainWindow::setCooldownActive(bool active)
+{
+    cooldownActive = active;
+    QPushButton *button = ui->no_cd_btn;
+    if (active) {
+        button->setText("无冷却（已开启）");
+        button->setStyleSheet("QPushButton { border: 2px solid #2e8b57; border-radius: 3px; color: #1b6e43; font-weight: bold; background-color: transparent; }");
+    } else {
+        button->setText("无冷却");
+        button->setStyleSheet(QString());
+    }
+    ui->cd_btn->setEnabled(active);
 }
 
 // 取消暂停窗口
@@ -79,6 +105,22 @@ void MainWindow::modifyPlantDecrLife()
 {
     bool enable = ui->mod_plant_decr_life_checkbox->isChecked();
     plantModifier->plantDecrLifeModify(enable);
+}
+
+// 排山倒海：一次种下一列植物
+void MainWindow::modColumnPlant()
+{
+    bool enable = ui->mod_column_plant_checkbox->isChecked();
+    if (!columnPlantModifier->setEnabled(enable)) {
+        // 写入失败时恢复勾选状态，使其与游戏内存中的实际状态一致。
+        ui->mod_column_plant_checkbox->setChecked(!enable);
+    }
+}
+
+// 一键通关
+void MainWindow::onPassLevelClicked()
+{
+    levelModifier->passLevel();
 }
 
 void MainWindow::showMessage(const QString& message)

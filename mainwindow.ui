@@ -65,7 +65,7 @@
          </sizepolicy>
         </property>
         <property name="text">
-         <string>植物大战僵尸杂交版v2.1 </string>
+         <string>植物大战僵尸杂交版v3.19</string>
         </property>
        </widget>
       </item>
@@ -301,7 +301,55 @@
         </property>
        </widget>
       </item>
+      <item>
+       <widget class="QLabel" name="label_7">
+        <property name="sizePolicy">
+         <sizepolicy hsizetype="Maximum" vsizetype="Preferred">
+          <horstretch>0</horstretch>
+          <verstretch>0</verstretch>
+         </sizepolicy>
+        </property>
+        <property name="toolTip">
+         <string>开启后，一次种植会把同一列的植物全部种下</string>
+        </property>
+        <property name="text">
+         <string>排山倒海</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QCheckBox" name="mod_column_plant_checkbox">
+        <property name="enabled">
+         <bool>false</bool>
+        </property>
+        <property name="toolTip">
+         <string>开启后，一次种植会把同一列的植物全部种下</string>
+        </property>
+        <property name="text">
+         <string/>
+        </property>
+       </widget>
+      </item>
      </layout>
+    </item>
+    <item>
+     <widget class="QPushButton" name="pass_level_btn">
+      <property name="enabled">
+       <bool>false</bool>
+      </property>
+      <property name="sizePolicy">
+       <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+        <horstretch>0</horstretch>
+        <verstretch>0</verstretch>
+       </sizepolicy>
+      </property>
+      <property name="toolTip">
+       <string>立即通关当前关卡（需先进入关卡并开始战斗）</string>
+      </property>
+      <property name="text">
+       <string>一键通关</string>
+      </property>
+     </widget>
     </item>
    </layout>
   </widget>

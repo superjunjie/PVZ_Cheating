@@ -38,4 +38,28 @@ const SIZE_T PAUSE_SIZE = 0x004504A0 - 0x004502C6 + 1;
 const DWORD PLANT_DECR_LIFE_ADDRESS = 0x0052FCF0;
 const SIZE_T PLANT_DECR_LIFE_SIZE = 0x0052FCF4 - 0x0052FCF0 + 1;
 
+// 游戏 / 关卡相关地址（杂交版 v2.1、v3.19 均沿用该布局）
+const DWORD LAWN_APP_BASE = 0x006A9EC0;
+const DWORD BOARD_PTR_OFFSET = 0x768;
+const DWORD GAME_SCENE_OFFSET = 0x7FC;
+const DWORD GAME_SCENE_PLAYING = 3;
+const DWORD BOARD_FADE_OUT_COUNTER_OFFSET = 0x5604;
+
+// Board::FadeOutLevel()，调用后游戏会走正常的过关结算流程
+const DWORD LEVEL_PASS_FUNCTION_ADDRESS = 0x0040C3E0;
+// 该函数入口后的一小段特征码，用于调用前校验游戏版本是否匹配
+const DWORD LEVEL_PASS_SIGNATURE_OFFSET = 0x1E;
+const BYTE LEVEL_PASS_SIGNATURE[] = {
+    0x8B, 0xB7, 0x8C, 0x00, 0x00, 0x00,
+    0x83, 0xBE, 0xFC, 0x07, 0x00, 0x00, 0x03
+};
+
+// 排山倒海（一次种下一列植物），杂交版 v2.1、v3.19 地址相同
+// 原始指令：0F 85 E5 00 00 00（jne 0x410BD1），跳过杂交版的模式判断后进入按列种植循环
+// 开启后改为：90 90 90 90 90 90（6 个 NOP）
+const DWORD COLUMN_PLANT_ADDRESS = 0x00410AE6;
+const SIZE_T COLUMN_PLANT_SIZE = 6;
+const BYTE COLUMN_PLANT_ORIGINAL[] = { 0x0F, 0x85, 0xE5, 0x00, 0x00, 0x00 };
+const BYTE COLUMN_PLANT_NOP[] = { NOP, NOP, NOP, NOP, NOP, NOP };
+
 #endif // CONSTANTS_H

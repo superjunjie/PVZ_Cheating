@@ -1,6 +1,3 @@
-
-</think>
-
 > For educational and study purposes only
 
 Written in QT, the code is simple and easy to understand. You can directly download and compile it, or directly download `release.zip` from the `release` section and run **pvz_cheating.exe** within it.
@@ -8,10 +5,19 @@ Written in QT, the code is simple and easy to understand. You can directly downl
 Currently supported features:
 - Modify sunlight
 - Scheduled sunlight modification
-- No cooldown
+- No cooldown (the button text changes and its border is highlighted while active)
 - Do not pause when out of focus (safe for idle farming)
 - Invincible plants
 - Modify three types of currency (Silver coins, Gold coins, Diamonds)
+- One-click level clear (triggers the current level's normal completion flow; no popup on success)
+- Column planting (the "排山倒海" checkbox lets you plant a whole column at once)
+
+## Notes
+- The window name must exactly match the game's window title (including spaces, case, and version). Leading/trailing spaces are trimmed automatically. The default is `植物大战僵尸杂交版v3.19`.
+- One-click level clear works with Hybrid v2.1 / v3.19 while in an active level. It triggers the normal clear sequence without a popup on success.
+- The "排山倒海" (column planting) checkbox is on the same row as the other switches. Connect to the game first, then tick the checkbox. Untick it to restore the original behavior; re-enable it after restarting the game.
+- The "无冷却" (No cooldown) button shows "无冷却（已开启）" and highlights its border while active. Click "关闭无冷却" to turn it off.
+- If the tool reports that it cannot access the game process, run it as administrator or reset the executable's integrity level: `icacls pvz_cheating.exe /setintegritylevel Medium`.
 
 Updates are driven by personal usage satisfaction. If you have any questions, feel free to open an issue for discussion. New feature PRs are welcome.
 
