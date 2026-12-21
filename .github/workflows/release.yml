@@ -1,0 +1,102 @@
+name: Build and Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (for example: v1.5)'
+        required: true
+        default: 'v1.5'
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  windows-release:
+    runs-on: windows-latest
+    env:
+      QT_VERSION: '6.7.3'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Qt and MinGW
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -m pip install --disable-pip-version-check aqtinstall==3.3.0
+          if ($LASTEXITCODE -ne 0) { throw "pip install failed with exit code $LASTEXITCODE" }
+          python -m aqt install-qt windows desktop $env:QT_VERSION win64_mingw -O C:\Qt --archives qtbase qtsvg d3dcompiler_47 opengl32sw
+          if ($LASTEXITCODE -ne 0) { throw "Qt install failed with exit code $LASTEXITCODE" }
+          python -m aqt install-tool windows desktop tools_mingw1310 qt.tools.win64_mingw1310 -O C:\Qt
+          if ($LASTEXITCODE -ne 0) { throw "MinGW install failed with exit code $LASTEXITCODE" }
+
+      - name: Build
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $qt = "C:\Qt\$env:QT_VERSION\mingw_64"
+          $mingw = "C:\Qt\Tools\mingw1310_64\bin"
+          $env:Path = "$qt\bin;$mingw;$env:Path"
+
+          New-Item -ItemType Directory -Force build | Out-Null
+          Push-Location build
+          try {
+            & "$qt\bin\qmake.exe" CONFIG+=release ..\pvz_cheating.pro
+            if ($LASTEXITCODE -ne 0) { throw "qmake failed with exit code $LASTEXITCODE" }
+            & "$mingw\mingw32-make.exe" -j4
+            if ($LASTEXITCODE -ne 0) { throw "make failed with exit code $LASTEXITCODE" }
+          } finally {
+            Pop-Location
+          }
+
+          New-Item -ItemType Directory -Force package\release | Out-Null
+          Copy-Item build\release\pvz_cheating.exe package\release\pvz_cheating.exe
+          & "$qt\bin\windeployqt.exe" --release --compiler-runtime --force --dir package\release package\release\pvz_cheating.exe
+          if ($LASTEXITCODE -ne 0) { throw "windeployqt failed with exit code $LASTEXITCODE" }
+          foreach ($dll in @('opengl32sw.dll', 'D3Dcompiler_47.dll')) {
+            if (Test-Path "$qt\bin\$dll") { Copy-Item "$qt\bin\$dll" package\release\ -Force }
+          }
+
+          Compress-Archive -Path package\release -DestinationPath release.zip -Force
+          $hash = (Get-FileHash release.zip -Algorithm SHA256).Hash.ToLower()
+          "$hash  release.zip" | Set-Content release.zip.sha256 -Encoding ascii
+          Get-ChildItem package\release | Select-Object Name, Length
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-windows-x64
+          path: |
+            release.zip
+            release.zip.sha256
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = $env:RELEASE_TAG
+          if (gh release view $tag 2>$null) {
+            gh release upload $tag release.zip release.zip.sha256 --clobber
+          } else {
+            gh release create $tag release.zip release.zip.sha256 --target "${{ github.sha }}" --title "PVZ修改器 $tag" --generate-notes
+          }
+          if ($LASTEXITCODE -ne 0) { throw "GitHub Release publish failed with exit code $LASTEXITCODE" }
