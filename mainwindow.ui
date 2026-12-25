@@ -345,28 +345,12 @@
      <height>25</height>
     </rect>
    </property>
-   <widget class="QMenu" name="menuAuthor">
-    <property name="title">
-     <string>项目地址</string>
-    </property>
-    <addaction name="actionhttps_github_com_ZJamss_PVZ_Cheating"/>
-   </widget>
-   <addaction name="menuAuthor"/>
+   <addaction name="actionProjectAddress"/>
   </widget>
   <widget class="QStatusBar" name="statusbar"/>
-  <action name="actionZJamss">
+  <action name="actionProjectAddress">
    <property name="text">
-    <string>ZJamss</string>
-   </property>
-  </action>
-  <action name="actionhttps_github_com_ZJamss">
-   <property name="text">
-    <string>https://github.com/ZJamss</string>
-   </property>
-  </action>
-  <action name="actionhttps_github_com_ZJamss_PVZ_Cheating">
-   <property name="text">
-    <string>https://github.com/ZJamss/PVZ_Cheating</string>
+    <string>项目地址</string>
    </property>
   </action>
  </widget>

@@ -13,6 +13,7 @@ Currently supported features:
 - Column planting (the "排山倒海" checkbox lets you plant a whole column at once)
 
 ## Notes
+- Click "项目地址" in the menu bar to open this project's GitHub page: https://github.com/superjunjie/PVZ_Cheating
 - The window name must exactly match the game's window title (including spaces, case, and version). Leading/trailing spaces are trimmed automatically. The default is `植物大战僵尸杂交版v3.19`.
 - One-click level clear works with Hybrid v2.1 / v3.19 while in an active level. It triggers the normal clear sequence without a popup on success.
 - The "排山倒海" (column planting) checkbox is on the same row as the other switches. Connect to the game first, then tick the checkbox. Untick it to restore the original behavior; re-enable it after restarting the game.

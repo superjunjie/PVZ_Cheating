@@ -1,5 +1,8 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
+#include <QAction>
+#include <QDesktopServices>
+#include <QUrl>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -29,6 +32,11 @@ MainWindow::MainWindow(QWidget *parent)
     connect(ui->mod_plant_decr_life_checkbox, &QCheckBox::clicked, this, &MainWindow::modifyPlantDecrLife);
     connect(ui->mod_column_plant_checkbox, &QCheckBox::clicked, this, &MainWindow::modColumnPlant);
     connect(ui->pass_level_btn, &QPushButton::clicked, this, &MainWindow::onPassLevelClicked);
+
+    // “项目地址”直接打开本项目的 GitHub 页面。
+    connect(ui->actionProjectAddress, &QAction::triggered, this, []() {
+        QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/superjunjie/PVZ_Cheating")));
+    });
 
     setCooldownActive(false);
 
