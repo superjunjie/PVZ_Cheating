@@ -64,7 +64,9 @@ jobs:
 
           # 只复制 Qt Widgets 桌面程序运行必需的文件；不打包 opengl32sw、
           # D3DCompiler、SVG/网络模块以及未使用的插件，避免产物膨胀。
+          # qmodernwindowsstyle 负责现代 Windows 控件外观，必须保留。
           New-Item -ItemType Directory -Force package\release\platforms | Out-Null
+          New-Item -ItemType Directory -Force package\release\styles | Out-Null
           Copy-Item build\release\pvz_cheating.exe package\release\pvz_cheating.exe -Force
           foreach ($dll in @('Qt6Core.dll', 'Qt6Gui.dll', 'Qt6Widgets.dll')) {
             Copy-Item "$qt\bin\$dll" package\release\ -Force
@@ -73,13 +75,14 @@ jobs:
             Copy-Item "$mingw\$dll" package\release\ -Force
           }
           Copy-Item "$qt\plugins\platforms\qwindows.dll" package\release\platforms\ -Force
+          Copy-Item "$qt\plugins\styles\qmodernwindowsstyle.dll" package\release\styles\ -Force
 
           $files = @(Get-ChildItem package\release -Recurse -File)
           $expected = @(
             'pvz_cheating.exe',
             'Qt6Core.dll', 'Qt6Gui.dll', 'Qt6Widgets.dll',
             'libgcc_s_seh-1.dll', 'libstdc++-6.dll', 'libwinpthread-1.dll',
-            'platforms\qwindows.dll'
+            'platforms\qwindows.dll', 'styles\qmodernwindowsstyle.dll'
           )
           foreach ($file in $expected) {
             if (-not (Test-Path -LiteralPath (Join-Path 'package\release' $file))) {
