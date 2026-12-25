@@ -23,4 +23,4 @@
 
 个人使用满意度驱动更新，有问题可以提issue交流，欢迎新功能pr
 
-![image](https://github.com/ZJamss/PVZ_Cheating/assets/76551468/a5a740ff-73b4-4534-ad77-4894bd295df1)
+![PVZ修改器界面](docs/ui.png)

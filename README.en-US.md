@@ -21,4 +21,4 @@ Currently supported features:
 
 Updates are driven by personal usage satisfaction. If you have any questions, feel free to open an issue for discussion. New feature PRs are welcome.
 
-![image](https://github.com/ZJamss/PVZ_Cheating/assets/76551468/a5a740ff-73b4-4534-ad77-4894bd295df1)
+![PVZ Trainer UI](docs/ui.png)
