@@ -30,26 +30,6 @@
        <number>0</number>
       </property>
       <item>
-       <widget class="QLabel" name="label_4">
-        <property name="text">
-         <string>类名</string>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QLineEdit" name="class_name_input">
-        <property name="enabled">
-         <bool>false</bool>
-        </property>
-        <property name="sizePolicy">
-         <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
-          <horstretch>0</horstretch>
-          <verstretch>0</verstretch>
-         </sizepolicy>
-        </property>
-       </widget>
-      </item>
-      <item>
        <widget class="QLabel" name="label_1">
         <property name="text">
          <string>窗口名</string>
@@ -58,7 +38,7 @@
       </item>
       <item>
        <widget class="QLineEdit" name="window_name_input">
-        <property name="sizePolicy">
+       <property name="sizePolicy">
          <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
           <horstretch>0</horstretch>
           <verstretch>0</verstretch>
@@ -101,6 +81,9 @@
       </item>
       <item row="0" column="1">
        <widget class="QSpinBox" name="mod_sunlight_input">
+        <property name="buttonSymbols">
+         <enum>QAbstractSpinBox::NoButtons</enum>
+        </property>
         <property name="enabled">
          <bool>false</bool>
         </property>
