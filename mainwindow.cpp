@@ -1,7 +1,8 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
-#include <QAction>
 #include <QDesktopServices>
+#include <QIcon>
+#include <QToolButton>
 #include <QUrl>
 
 MainWindow::MainWindow(QWidget *parent)
@@ -33,8 +34,20 @@ MainWindow::MainWindow(QWidget *parent)
     connect(ui->mod_column_plant_checkbox, &QCheckBox::clicked, this, &MainWindow::modColumnPlant);
     connect(ui->pass_level_btn, &QPushButton::clicked, this, &MainWindow::onPassLevelClicked);
 
-    // “项目地址”直接打开本项目的 GitHub 页面。
-    connect(ui->actionProjectAddress, &QAction::triggered, this, []() {
+    // 菜单栏入口同时显示 GitHub 图标和完整仓库地址，点击直接打开本项目页面。
+    QToolButton *projectButton = new QToolButton(ui->menubar);
+    projectButton->setObjectName(QStringLiteral("projectAddressButton"));
+    projectButton->setIcon(QIcon(QStringLiteral(":/assets/github.png")));
+    projectButton->setIconSize(QSize(18, 18));
+    projectButton->setText(QStringLiteral("https://github.com/superjunjie/PVZ_Cheating"));
+    projectButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    projectButton->setAutoRaise(true);
+    projectButton->setCursor(Qt::PointingHandCursor);
+    ui->menubar->setCornerWidget(projectButton, Qt::TopLeftCorner);
+    projectButton->show();
+    // 保持与原来菜单栏一致的高度，避免窗口整体变矮。
+    ui->menubar->setMinimumHeight(ui->menubar->sizeHint().height() + 8);
+    connect(projectButton, &QToolButton::clicked, this, []() {
         QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/superjunjie/PVZ_Cheating")));
     });
 

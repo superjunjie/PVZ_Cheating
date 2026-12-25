@@ -345,14 +345,8 @@
      <height>25</height>
     </rect>
    </property>
-   <addaction name="actionProjectAddress"/>
   </widget>
   <widget class="QStatusBar" name="statusbar"/>
-  <action name="actionProjectAddress">
-   <property name="text">
-    <string>项目地址</string>
-   </property>
-  </action>
  </widget>
  <resources/>
  <connections/>
