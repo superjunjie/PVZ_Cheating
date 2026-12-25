@@ -38,7 +38,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           python -m pip install --disable-pip-version-check aqtinstall==3.3.0
           if ($LASTEXITCODE -ne 0) { throw "pip install failed with exit code $LASTEXITCODE" }
-          python -m aqt install-qt windows desktop $env:QT_VERSION win64_mingw -O C:\Qt --archives qtbase qtsvg d3dcompiler_47 opengl32sw
+          python -m aqt install-qt windows desktop $env:QT_VERSION win64_mingw -O C:\Qt --archives qtbase
           if ($LASTEXITCODE -ne 0) { throw "Qt install failed with exit code $LASTEXITCODE" }
           python -m aqt install-tool windows desktop tools_mingw1310 qt.tools.win64_mingw1310 -O C:\Qt
           if ($LASTEXITCODE -ne 0) { throw "MinGW install failed with exit code $LASTEXITCODE" }
@@ -62,20 +62,36 @@ jobs:
             Pop-Location
           }
 
-          New-Item -ItemType Directory -Force package\release | Out-Null
+          # 只复制 Qt Widgets 桌面程序运行必需的文件；不打包 opengl32sw、
+          # D3DCompiler、SVG/网络模块以及未使用的插件，避免产物膨胀。
+          New-Item -ItemType Directory -Force package\release\platforms | Out-Null
           Copy-Item build\release\pvz_cheating.exe package\release\pvz_cheating.exe -Force
-          & "$qt\bin\windeployqt.exe" --release --compiler-runtime --force --dir package\release package\release\pvz_cheating.exe
-          if ($LASTEXITCODE -ne 0) { throw "windeployqt failed with exit code $LASTEXITCODE" }
-          foreach ($dll in @('opengl32sw.dll', 'D3Dcompiler_47.dll')) {
-            if (Test-Path "$qt\bin\$dll") { Copy-Item "$qt\bin\$dll" package\release\ -Force }
+          foreach ($dll in @('Qt6Core.dll', 'Qt6Gui.dll', 'Qt6Widgets.dll')) {
+            Copy-Item "$qt\bin\$dll" package\release\ -Force
           }
+          foreach ($dll in @('libgcc_s_seh-1.dll', 'libstdc++-6.dll', 'libwinpthread-1.dll')) {
+            Copy-Item "$mingw\$dll" package\release\ -Force
+          }
+          Copy-Item "$qt\plugins\platforms\qwindows.dll" package\release\platforms\ -Force
 
-          foreach ($file in @('pvz_cheating.exe', 'Qt6Core.dll', 'Qt6Gui.dll', 'Qt6Widgets.dll', 'platforms\qwindows.dll')) {
+          $files = @(Get-ChildItem package\release -Recurse -File)
+          $expected = @(
+            'pvz_cheating.exe',
+            'Qt6Core.dll', 'Qt6Gui.dll', 'Qt6Widgets.dll',
+            'libgcc_s_seh-1.dll', 'libstdc++-6.dll', 'libwinpthread-1.dll',
+            'platforms\qwindows.dll'
+          )
+          foreach ($file in $expected) {
             if (-not (Test-Path -LiteralPath (Join-Path 'package\release' $file))) {
               throw "部署目录缺少运行所需文件：$file"
             }
           }
-          Get-ChildItem package\release | Select-Object Name, Length
+          if ($files.Count -ne $expected.Count) {
+            throw "部署目录包含未预期的文件，请检查打包清单。"
+          }
+          $totalBytes = ($files | Measure-Object Length -Sum).Sum
+          "运行文件数量：$($files.Count)，解压后大小：$([math]::Round($totalBytes / 1MB, 2)) MB"
+          $files | Select-Object Name, Length
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
