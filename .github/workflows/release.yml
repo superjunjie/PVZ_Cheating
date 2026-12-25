@@ -38,7 +38,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           python -m pip install --disable-pip-version-check aqtinstall==3.3.0
           if ($LASTEXITCODE -ne 0) { throw "pip install failed with exit code $LASTEXITCODE" }
-          python -m aqt install-qt windows desktop $env:QT_VERSION win64_mingw -O C:\Qt --archives qtbase
+          python -m aqt install-qt windows desktop $env:QT_VERSION win64_mingw -O C:\Qt --archives qtbase qtsvg d3dcompiler_47 opengl32sw
           if ($LASTEXITCODE -ne 0) { throw "Qt install failed with exit code $LASTEXITCODE" }
           python -m aqt install-tool windows desktop tools_mingw1310 qt.tools.win64_mingw1310 -O C:\Qt
           if ($LASTEXITCODE -ne 0) { throw "MinGW install failed with exit code $LASTEXITCODE" }
@@ -62,27 +62,26 @@ jobs:
             Pop-Location
           }
 
-          New-Item -ItemType Directory -Force package | Out-Null
-          Copy-Item build\release\pvz_cheating.exe package\pvz_cheating.exe -Force
-          Compress-Archive -Path package\pvz_cheating.exe -DestinationPath release.zip -Force
+          New-Item -ItemType Directory -Force package\release | Out-Null
+          Copy-Item build\release\pvz_cheating.exe package\release\pvz_cheating.exe -Force
+          & "$qt\bin\windeployqt.exe" --release --compiler-runtime --force --dir package\release package\release\pvz_cheating.exe
+          if ($LASTEXITCODE -ne 0) { throw "windeployqt failed with exit code $LASTEXITCODE" }
+          foreach ($dll in @('opengl32sw.dll', 'D3Dcompiler_47.dll')) {
+            if (Test-Path "$qt\bin\$dll") { Copy-Item "$qt\bin\$dll" package\release\ -Force }
+          }
 
-          Add-Type -AssemblyName System.IO.Compression.FileSystem
-          $zip = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path release.zip))
-          try {
-            $entries = @($zip.Entries | ForEach-Object { $_.FullName })
-          } finally {
-            $zip.Dispose()
+          foreach ($file in @('pvz_cheating.exe', 'Qt6Core.dll', 'Qt6Gui.dll', 'Qt6Widgets.dll', 'platforms\qwindows.dll')) {
+            if (-not (Test-Path -LiteralPath (Join-Path 'package\release' $file))) {
+              throw "部署目录缺少运行所需文件：$file"
+            }
           }
-          if (($entries -join ',') -ne 'pvz_cheating.exe') {
-            throw "压缩包中应只包含 pvz_cheating.exe，实际内容：$($entries -join ', ')"
-          }
-          Get-Item release.zip | Select-Object Name, Length
+          Get-ChildItem package\release | Select-Object Name, Length
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
           name: release-windows-x64
-          path: release.zip
+          path: package/release/
           if-no-files-found: error
 
       - name: Publish GitHub Release
@@ -95,14 +94,17 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $tag = $env:RELEASE_TAG
+          # GitHub Release 只接受文件形式的附件；这里仅为 Release 生成压缩包。
+          $archivePath = Join-Path $env:RUNNER_TEMP 'release.zip'
+          Compress-Archive -Path package\release\* -DestinationPath $archivePath -Force
           if (gh release view $tag 2>$null) {
             $otherAssets = gh release view $tag --json assets --jq '.assets[].name' | Where-Object { $_ -and $_ -ne 'release.zip' }
-            foreach ($asset in $otherAssets) {
-              gh release delete-asset $tag $asset --yes
-              if ($LASTEXITCODE -ne 0) { throw "Failed to remove old release asset: $asset" }
+            foreach ($extraAsset in $otherAssets) {
+              gh release delete-asset $tag $extraAsset --yes
+              if ($LASTEXITCODE -ne 0) { throw "Failed to remove old release asset: $extraAsset" }
             }
-            gh release upload $tag release.zip --clobber
+            gh release upload $tag $archivePath --clobber
           } else {
-            gh release create $tag release.zip --target "${{ github.sha }}" --title "PVZ修改器 $tag" --generate-notes
+            gh release create $tag $archivePath --target "${{ github.sha }}" --title "PVZ修改器 $tag" --generate-notes
           }
           if ($LASTEXITCODE -ne 0) { throw "GitHub Release publish failed with exit code $LASTEXITCODE" }
