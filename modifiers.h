@@ -95,6 +95,17 @@ public:
     void passLevel();
 };
 
+// 禅境花园修改器：一键浇水 / 一键施肥
+class ZenGardenModifier : public Modifier
+{
+public:
+    using Modifier::Modifier;
+    void waterAll();
+    void fertilizeAll();
+private:
+    void applyToAllPlants(bool water);
+};
+
 // 游戏上下文管理
 class GameHandleManager : public Modifier
 {

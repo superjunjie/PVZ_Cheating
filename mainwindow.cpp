@@ -21,6 +21,7 @@ MainWindow::MainWindow(QWidget *parent)
     plantModifier = new PlantModifier(this);
     columnPlantModifier = new ColumnPlantModifier(this);
     levelModifier = new LevelModifier(this);
+    zenGardenModifier = new ZenGardenModifier(this);
     gameHandleManager = new GameHandleManager(this);
 
     // 绑定按钮点击事件
@@ -33,6 +34,8 @@ MainWindow::MainWindow(QWidget *parent)
     connect(ui->mod_plant_decr_life_checkbox, &QCheckBox::clicked, this, &MainWindow::modifyPlantDecrLife);
     connect(ui->mod_column_plant_checkbox, &QCheckBox::clicked, this, &MainWindow::modColumnPlant);
     connect(ui->pass_level_btn, &QPushButton::clicked, this, &MainWindow::onPassLevelClicked);
+    connect(ui->water_all_btn, &QPushButton::clicked, this, &MainWindow::onWaterAllClicked);
+    connect(ui->fertilize_all_btn, &QPushButton::clicked, this, &MainWindow::onFertilizeAllClicked);
 
     // 菜单栏入口同时显示 GitHub 图标和完整仓库地址，点击直接打开本项目页面。
     QToolButton *projectButton = new QToolButton(ui->menubar);
@@ -66,6 +69,7 @@ MainWindow::~MainWindow()
     delete plantModifier;
     delete columnPlantModifier;
     delete levelModifier;
+    delete zenGardenModifier;
     delete gameHandleManager;
     delete ui;
 }
@@ -142,6 +146,18 @@ void MainWindow::modColumnPlant()
 void MainWindow::onPassLevelClicked()
 {
     levelModifier->passLevel();
+}
+
+// 禅境花园一键浇水
+void MainWindow::onWaterAllClicked()
+{
+    zenGardenModifier->waterAll();
+}
+
+// 禅境花园一键施肥
+void MainWindow::onFertilizeAllClicked()
+{
+    zenGardenModifier->fertilizeAll();
 }
 
 void MainWindow::showMessage(const QString& message)

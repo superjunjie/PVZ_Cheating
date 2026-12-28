@@ -29,6 +29,7 @@ private:
     PlantModifier* plantModifier;
     ColumnPlantModifier* columnPlantModifier;
     LevelModifier* levelModifier;
+    ZenGardenModifier* zenGardenModifier;
     GameHandleManager* gameHandleManager;
 
     // 控件事件
@@ -40,6 +41,8 @@ private:
     void modifyPlantDecrLife();
     void modColumnPlant();
     void onPassLevelClicked();
+    void onWaterAllClicked();
+    void onFertilizeAllClicked();
     void setCooldownActive(bool active);
     void showMessage(const QString& message);
 
@@ -58,6 +61,7 @@ signals:
     friend class PlantModifier;
     friend class ColumnPlantModifier;
     friend class LevelModifier;
+    friend class ZenGardenModifier;
     friend class GameHandleManager;
 };
 
