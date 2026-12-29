@@ -95,15 +95,23 @@ public:
     void passLevel();
 };
 
-// 禅境花园修改器：一键浇水 / 一键施肥
+enum class ZenGardenAction
+{
+    Water,
+    Fertilize,
+    FulfillAll
+};
+
+// 禅境花园修改器：一键浇水 / 一键施肥 / 一键满足需求
 class ZenGardenModifier : public Modifier
 {
 public:
     using Modifier::Modifier;
     void waterAll();
     void fertilizeAll();
+    void fulfillAllNeeds();
 private:
-    void applyToAllPlants(bool water);
+    void applyToAllPlants(ZenGardenAction action);
 };
 
 // 游戏上下文管理

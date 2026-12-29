@@ -36,6 +36,7 @@ MainWindow::MainWindow(QWidget *parent)
     connect(ui->pass_level_btn, &QPushButton::clicked, this, &MainWindow::onPassLevelClicked);
     connect(ui->water_all_btn, &QPushButton::clicked, this, &MainWindow::onWaterAllClicked);
     connect(ui->fertilize_all_btn, &QPushButton::clicked, this, &MainWindow::onFertilizeAllClicked);
+    connect(ui->fulfill_needs_btn, &QPushButton::clicked, this, &MainWindow::onFulfillNeedsClicked);
 
     // 菜单栏入口同时显示 GitHub 图标和完整仓库地址，点击直接打开本项目页面。
     QToolButton *projectButton = new QToolButton(ui->menubar);
@@ -158,6 +159,12 @@ void MainWindow::onWaterAllClicked()
 void MainWindow::onFertilizeAllClicked()
 {
     zenGardenModifier->fertilizeAll();
+}
+
+// 禅境花园一键满足需求
+void MainWindow::onFulfillNeedsClicked()
+{
+    zenGardenModifier->fulfillAllNeeds();
 }
 
 void MainWindow::showMessage(const QString& message)

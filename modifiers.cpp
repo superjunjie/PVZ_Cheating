@@ -55,6 +55,10 @@ enum ZenGardenShellcodeLabel
     ZEN_GARDEN_LABEL_LOOP = 0,
     ZEN_GARDEN_LABEL_NEXT,
     ZEN_GARDEN_LABEL_END,
+    ZEN_GARDEN_LABEL_DO_WATER,
+    ZEN_GARDEN_LABEL_DO_FERTILIZE,
+    ZEN_GARDEN_LABEL_DO_FULFILL,
+    ZEN_GARDEN_LABEL_AFTER_ACTION,
     ZEN_GARDEN_LABEL_COUNT
 };
 
@@ -172,14 +176,41 @@ private:
     std::vector<PendingLabel> pendingLabels;
 };
 
-const SIZE_T ZEN_GARDEN_CODE_BUFFER_SIZE = 256;
-const DWORD ZEN_GARDEN_CODE_COUNTER_OFFSET = 0xF0; // 远程代码缓冲区末尾存放本次处理数量
+const SIZE_T ZEN_GARDEN_CODE_BUFFER_SIZE = 512;
+const DWORD ZEN_GARDEN_CODE_COUNTER_OFFSET = 0x1F0; // 远程代码缓冲区末尾存放本次处理数量
 
-// 遍历当前场景中的植物，对满足需求的盆栽调用游戏自身的浇水/施肥逻辑。
-// 逻辑与杂交版修改器常用的 0x41C950 / 0x51EA30 调用方式保持一致。
-std::vector<BYTE> buildZenGardenActionShellcode(DWORD codeBase, bool water, DWORD counterAddress)
+// 遍历当前场景中的植物，对满足需求的盆栽调用游戏自身的照料逻辑。
+// 需求类型由 ZenGarden::GetPlantsNeed 返回：1 浇水、2 施肥、3 杀虫、4 听音乐。
+// 一键满足需求时，浇水/施肥分别调用 PlantWatered / PlantFertilized，
+// 杀虫和听音乐调用 PlantFulfillNeed，与游戏内对应道具的行为一致。
+std::vector<BYTE> buildZenGardenActionShellcode(DWORD codeBase, ZenGardenAction action, DWORD counterAddress)
 {
     X86ShellcodeBuilder builder(codeBase);
+
+    auto emitWaterCall = [&builder]() {
+        builder.emitByte(0x53); // push ebx
+        builder.emitBytes({ 0x8B, 0x3D });
+        builder.emitDword(LAWN_APP_BASE); // mov edi, [LAWN_APP_BASE]
+        builder.emitBytes({ 0x8B, 0xBF });
+        builder.emitDword(ZEN_GARDEN_PTR_OFFSET); // mov edi, [edi + 0x81C]
+        builder.emitBytes({ 0x89, 0xF9 }); // mov ecx, edi
+        builder.emitCall(ZEN_GARDEN_PLANT_WATERED_ADDRESS);
+    };
+
+    auto emitFertilizeLikeCall = [&builder](DWORD targetAddress) {
+        builder.emitBytes({ 0x89, 0xDE }); // mov esi, ebx
+        builder.emitBytes({ 0x8B, 0x3D });
+        builder.emitDword(LAWN_APP_BASE); // mov edi, [LAWN_APP_BASE]
+        builder.emitBytes({ 0x8B, 0xBF });
+        builder.emitDword(ZEN_GARDEN_PTR_OFFSET); // mov edi, [edi + 0x81C]
+        builder.emitByte(0x57); // push edi
+        builder.emitCall(targetAddress);
+    };
+
+    auto emitCounterIncrement = [&builder, counterAddress]() {
+        builder.emitBytes({ 0xFF, 0x05 });
+        builder.emitDword(counterAddress); // inc dword ptr [counterAddress]
+    };
 
     builder.emitByte(0x60); // pushad
     builder.emitBytes({ 0x83, 0xEC, 0x04 }); // sub esp, 4
@@ -217,30 +248,48 @@ std::vector<BYTE> buildZenGardenActionShellcode(DWORD codeBase, bool water, DWOR
     builder.emitDword(ZEN_GARDEN_POTTED_PLANTS_OFFSET); // lea esi, [eax + edx + 0x30000]
 
     builder.emitCall(ZEN_GARDEN_GET_PLANTS_NEED_ADDRESS);
-    builder.emitByte(0x3D);
-    builder.emitDword(water ? ZEN_GARDEN_PLANT_NEED_WATER : ZEN_GARDEN_PLANT_NEED_FERTILIZER);
-    builder.emitJne(ZEN_GARDEN_LABEL_NEXT);
 
-    if (water) {
-        builder.emitByte(0x53); // push ebx
-        builder.emitBytes({ 0x8B, 0x3D });
-        builder.emitDword(LAWN_APP_BASE); // mov edi, [LAWN_APP_BASE]
-        builder.emitBytes({ 0x8B, 0xBF });
-        builder.emitDword(ZEN_GARDEN_PTR_OFFSET); // mov edi, [edi + 0x81C]
-        builder.emitBytes({ 0x89, 0xF9 }); // mov ecx, edi
-        builder.emitCall(ZEN_GARDEN_PLANT_WATERED_ADDRESS);
+    if (action == ZenGardenAction::Water || action == ZenGardenAction::Fertilize) {
+        builder.emitByte(0x3D);
+        builder.emitDword(action == ZenGardenAction::Water
+                          ? ZEN_GARDEN_PLANT_NEED_WATER
+                          : ZEN_GARDEN_PLANT_NEED_FERTILIZER);
+        builder.emitJne(ZEN_GARDEN_LABEL_NEXT);
+        if (action == ZenGardenAction::Water) {
+            emitWaterCall();
+        } else {
+            emitFertilizeLikeCall(ZEN_GARDEN_PLANT_FERTILIZED_ADDRESS);
+        }
+        emitCounterIncrement();
     } else {
-        builder.emitBytes({ 0x89, 0xDE }); // mov esi, ebx
-        builder.emitBytes({ 0x8B, 0x3D });
-        builder.emitDword(LAWN_APP_BASE); // mov edi, [LAWN_APP_BASE]
-        builder.emitBytes({ 0x8B, 0xBF });
-        builder.emitDword(ZEN_GARDEN_PTR_OFFSET); // mov edi, [edi + 0x81C]
-        builder.emitByte(0x57); // push edi
-        builder.emitCall(ZEN_GARDEN_PLANT_FERTILIZED_ADDRESS);
-    }
+        // 一键满足需求：按当前需求类型分派到对应的游戏处理逻辑。
+        builder.emitByte(0x3D);
+        builder.emitDword(ZEN_GARDEN_PLANT_NEED_WATER);
+        builder.emitJe(ZEN_GARDEN_LABEL_DO_WATER);
+        builder.emitByte(0x3D);
+        builder.emitDword(ZEN_GARDEN_PLANT_NEED_FERTILIZER);
+        builder.emitJe(ZEN_GARDEN_LABEL_DO_FERTILIZE);
+        builder.emitByte(0x3D);
+        builder.emitDword(ZEN_GARDEN_PLANT_NEED_BUGSPRAY);
+        builder.emitJe(ZEN_GARDEN_LABEL_DO_FULFILL);
+        builder.emitByte(0x3D);
+        builder.emitDword(ZEN_GARDEN_PLANT_NEED_PHONOGRAPH);
+        builder.emitJne(ZEN_GARDEN_LABEL_NEXT);
 
-    builder.emitBytes({ 0xFF, 0x05 });
-    builder.emitDword(counterAddress); // inc dword ptr [counterAddress]
+        builder.markLabel(ZEN_GARDEN_LABEL_DO_FULFILL);
+        emitFertilizeLikeCall(ZEN_GARDEN_PLANT_FULFILL_NEED_ADDRESS);
+        builder.emitJmp(ZEN_GARDEN_LABEL_AFTER_ACTION);
+
+        builder.markLabel(ZEN_GARDEN_LABEL_DO_WATER);
+        emitWaterCall();
+        builder.emitJmp(ZEN_GARDEN_LABEL_AFTER_ACTION);
+
+        builder.markLabel(ZEN_GARDEN_LABEL_DO_FERTILIZE);
+        emitFertilizeLikeCall(ZEN_GARDEN_PLANT_FERTILIZED_ADDRESS);
+
+        builder.markLabel(ZEN_GARDEN_LABEL_AFTER_ACTION);
+        emitCounterIncrement();
+    }
 
     builder.markLabel(ZEN_GARDEN_LABEL_NEXT);
     builder.emitByte(0x61); // popad
@@ -564,18 +613,34 @@ void LevelModifier::passLevel()
 
 void ZenGardenModifier::waterAll()
 {
-    applyToAllPlants(true);
+    applyToAllPlants(ZenGardenAction::Water);
 }
 
 void ZenGardenModifier::fertilizeAll()
 {
-    applyToAllPlants(false);
+    applyToAllPlants(ZenGardenAction::Fertilize);
 }
 
-void ZenGardenModifier::applyToAllPlants(bool water)
+void ZenGardenModifier::fulfillAllNeeds()
+{
+    applyToAllPlants(ZenGardenAction::FulfillAll);
+}
+
+void ZenGardenModifier::applyToAllPlants(ZenGardenAction action)
 {
     HANDLE hProcess = mainWindow->gameHandle;
-    const QString actionName = water ? "一键浇水" : "一键施肥";
+    QString actionName;
+    switch (action) {
+    case ZenGardenAction::Water:
+        actionName = "一键浇水";
+        break;
+    case ZenGardenAction::Fertilize:
+        actionName = "一键施肥";
+        break;
+    case ZenGardenAction::FulfillAll:
+        actionName = "一键满足需求";
+        break;
+    }
     if (hProcess == nullptr) {
         QMessageBox::warning(mainWindow, "Warning", "请先点击“寻找游戏进程”，确认已连接游戏。");
         return;
@@ -609,7 +674,7 @@ void ZenGardenModifier::applyToAllPlants(bool water)
 
     const DWORD codeAddress = static_cast<DWORD>(reinterpret_cast<uintptr_t>(remoteCode));
     const DWORD counterAddress = codeAddress + ZEN_GARDEN_CODE_COUNTER_OFFSET;
-    const std::vector<BYTE> shellcode = buildZenGardenActionShellcode(codeAddress, water, counterAddress);
+    const std::vector<BYTE> shellcode = buildZenGardenActionShellcode(codeAddress, action, counterAddress);
     if (shellcode.size() > ZEN_GARDEN_CODE_COUNTER_OFFSET) {
         VirtualFreeEx(hProcess, remoteCode, 0, MEM_RELEASE);
         QMessageBox::warning(mainWindow, "Warning", QString("%1失败：内部代码长度异常。").arg(actionName));
@@ -624,11 +689,36 @@ void ZenGardenModifier::applyToAllPlants(bool water)
         return;
     }
 
+    // 先暂停游戏主循环，避免主线程在远程线程创建金币、植物或播放音效时并发更新/渲染。
+    BYTE currentPauseByte = GAME_MAIN_LOOP_PATCH_ORIGINAL;
+    if (!readGameMemory(hProcess, GAME_MAIN_LOOP_PATCH_ADDRESS, &currentPauseByte, sizeof(currentPauseByte))
+        || currentPauseByte != GAME_MAIN_LOOP_PATCH_ORIGINAL) {
+        VirtualFreeEx(hProcess, remoteCode, 0, MEM_RELEASE);
+        QMessageBox::warning(mainWindow, "Warning",
+                             "当前游戏版本与禅境花园功能不匹配，已取消操作。\n"
+                             "本功能适用于植物大战僵尸杂交版 v2.1 / v3.19。");
+        return;
+    }
+
+    const BYTE pausedByte = GAME_MAIN_LOOP_PATCH_PAUSED;
+    DWORD pauseErrorCode = ERROR_SUCCESS;
+    if (!writeGameMemory(hProcess, GAME_MAIN_LOOP_PATCH_ADDRESS, &pausedByte, sizeof(pausedByte), &pauseErrorCode)) {
+        VirtualFreeEx(hProcess, remoteCode, 0, MEM_RELEASE);
+        QMessageBox::warning(mainWindow, "Warning",
+                             QString("%1失败：暂停游戏主线程出错（错误码 %2）。").arg(actionName).arg(pauseErrorCode));
+        return;
+    }
+
+    // 给游戏主线程一点时间进入暂停循环，再执行远程代码。
+    Sleep(50);
+
     HANDLE hThread = CreateRemoteThread(hProcess, nullptr, 0,
                                         reinterpret_cast<LPTHREAD_START_ROUTINE>(remoteCode),
                                         nullptr, 0, nullptr);
     if (hThread == nullptr) {
         const DWORD errorCode = GetLastError();
+        const BYTE restoreByte = GAME_MAIN_LOOP_PATCH_ORIGINAL;
+        writeGameMemory(hProcess, GAME_MAIN_LOOP_PATCH_ADDRESS, &restoreByte, sizeof(restoreByte));
         VirtualFreeEx(hProcess, remoteCode, 0, MEM_RELEASE);
         QMessageBox::warning(mainWindow, "Warning",
                              QString("%1失败：无法创建远程线程（错误码 %2）。").arg(actionName).arg(errorCode));
@@ -637,10 +727,27 @@ void ZenGardenModifier::applyToAllPlants(bool water)
 
     const DWORD waitResult = WaitForSingleObject(hThread, 5000);
     CloseHandle(hThread);
+
+    // 无论远程线程是否完成，都必须先恢复主循环，否则游戏界面会一直卡住。
+    const BYTE restoreByte = GAME_MAIN_LOOP_PATCH_ORIGINAL;
+    const bool restored = writeGameMemory(hProcess, GAME_MAIN_LOOP_PATCH_ADDRESS,
+                                          &restoreByte, sizeof(restoreByte));
+
     if (waitResult != WAIT_OBJECT_0) {
         // 线程可能仍在执行，此时不能释放它正在运行的代码内存。
+        if (!restored) {
+            QMessageBox::warning(mainWindow, "Warning",
+                                 QString("%1调用超时，且恢复游戏主线程失败，请重启游戏。").arg(actionName));
+        } else {
+            QMessageBox::warning(mainWindow, "Warning",
+                                 QString("%1调用超时，请查看游戏内植物状态。").arg(actionName));
+        }
+        return;
+    }
+    if (!restored) {
+        VirtualFreeEx(hProcess, remoteCode, 0, MEM_RELEASE);
         QMessageBox::warning(mainWindow, "Warning",
-                             QString("%1调用超时，请查看游戏内植物状态。").arg(actionName));
+                             QString("%1已完成，但恢复游戏主线程失败，请重启游戏。").arg(actionName));
         return;
     }
 
@@ -649,9 +756,19 @@ void ZenGardenModifier::applyToAllPlants(bool water)
     VirtualFreeEx(hProcess, remoteCode, 0, MEM_RELEASE);
 
     if (countRead && handledCount == 0) {
-        QMessageBox::information(mainWindow, "Info",
-                                 water ? "当前没有需要浇水的植物（请确认已进入禅境花园）。"
-                                       : "当前没有需要施肥的植物（请确认已进入禅境花园）。");
+        QString message;
+        switch (action) {
+        case ZenGardenAction::Water:
+            message = "当前没有需要浇水的植物（请确认已进入禅境花园）。";
+            break;
+        case ZenGardenAction::Fertilize:
+            message = "当前没有需要施肥的植物（请确认已进入禅境花园）。";
+            break;
+        case ZenGardenAction::FulfillAll:
+            message = "当前没有需要满足需求的植物（请确认已进入禅境花园）。";
+            break;
+        }
+        QMessageBox::information(mainWindow, "Info", message);
     }
 }
 
@@ -702,6 +819,7 @@ void GameHandleManager::reloadButtonsState(bool reloadState)
     mainWindow->ui->pass_level_btn->setEnabled(this->handleInited);
     mainWindow->ui->water_all_btn->setEnabled(this->handleInited);
     mainWindow->ui->fertilize_all_btn->setEnabled(this->handleInited);
+    mainWindow->ui->fulfill_needs_btn->setEnabled(this->handleInited);
 }
 
 void PlantModifier::plantDecrLifeModify(bool enable)

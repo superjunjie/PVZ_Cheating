@@ -43,6 +43,7 @@ private:
     void onPassLevelClicked();
     void onWaterAllClicked();
     void onFertilizeAllClicked();
+    void onFulfillNeedsClicked();
     void setCooldownActive(bool active);
     void showMessage(const QString& message);
 

@@ -374,6 +374,25 @@
         </property>
        </widget>
       </item>
+      <item>
+       <widget class="QPushButton" name="fulfill_needs_btn">
+        <property name="enabled">
+         <bool>false</bool>
+        </property>
+        <property name="sizePolicy">
+         <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+          <horstretch>1</horstretch>
+          <verstretch>0</verstretch>
+         </sizepolicy>
+        </property>
+        <property name="toolTip">
+         <string>为禅境花园中所有有需求的植物一键浇水、施肥、杀虫或播放音乐（需先进入禅境花园）</string>
+        </property>
+        <property name="text">
+         <string>一键满足需求</string>
+        </property>
+       </widget>
+      </item>
      </layout>
     </item>
    </layout>
